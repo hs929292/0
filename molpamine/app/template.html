@@ -183,6 +183,7 @@ const BLANK={
   cover:{bg:"#0F3D36",ink:"#F3F0E6",accent:"#F3D35B",confirmed:false}, coverIdeas:null, exported:false
 };
 const clone=o=>JSON.parse(JSON.stringify(o));
+function h32(s){let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h}
 let S=load();
 if(!S)S=clone(SEED);
 else if((S.rev||0)<(SEED.rev||0)&&S.topic&&S.topic.title===SEED.topic.title){
@@ -191,9 +192,11 @@ else if((S.rev||0)<(SEED.rev||0)&&S.topic&&S.topic.title===SEED.topic.title){
     const c=S.toc.find(x=>x.title===sc.title);
     if(!c){S.toc.push(clone(sc));return}
     if(!(c.draft||"").trim()){c.draft=sc.draft;c.done=sc.done}
+    else if((sc.replaces||[]).includes(h32(c.draft))){c.draft=sc.draft}
     (sc.memo||[]).forEach((m,k)=>{c.memo=c.memo||["","",""];if(!(c.memo[k]||"").trim()&&m)c.memo[k]=m});
   });
   S.rev=SEED.rev;
+  setTimeout(save,0);
   setTimeout(()=>toast("새 원고판을 불러왔어요. 직접 쓴 내용은 그대로예요."),600);
 }
 S.rev=S.rev||SEED.rev||0;

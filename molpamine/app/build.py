@@ -5,23 +5,52 @@
 import json
 import pathlib
 import re
+import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
 MS = ROOT / "03_원고"
 
 
-def chapter(fname):
-    text = (MS / fname).read_text(encoding="utf-8")
-    text = re.sub(r"^> 상태:.*\n+", "", text.split("\n", 1)[1].lstrip("\n"))
-    title = (MS / fname).read_text(encoding="utf-8").split("\n", 1)[0].lstrip("# ").strip()
+def draft_of(raw):
+    title = raw.split("\n", 1)[0].lstrip("# ").strip()
+    text = re.sub(r"^> 상태:.*\n+", "", raw.split("\n", 1)[1].lstrip("\n"))
     body = text.lstrip("-\n")
     return title, f"# {title}\n\n{body.strip()}\n"
 
 
+def h32(s):
+    """페이지의 h32()와 같은 해시. 사용자가 손대지 않은 옛 원고인지 알아보는 데 쓴다."""
+    h = 5381
+    for ch in s:
+        for cu in (ch.encode("utf-16-le")[i:i + 2] for i in range(0, len(ch.encode("utf-16-le")), 2)):
+            h = ((h * 33) ^ int.from_bytes(cu, "little")) & 0xFFFFFFFF
+    return h
+
+
+def old_drafts(fname):
+    """이전 커밋들에 있던 같은 파일의 원고(사용자 브라우저에 남아 있을 수 있는 판)."""
+    rel = f"molpamine/03_원고/{fname}"
+    revs = subprocess.run(["git", "log", "--format=%H", "--", rel], cwd=ROOT.parent,
+                          capture_output=True, text=True).stdout.split()
+    out = set()
+    for r in revs:
+        raw = subprocess.run(["git", "show", f"{r}:{rel}"], cwd=ROOT.parent, capture_output=True,
+                             text=True).stdout
+        if raw.strip():
+            out.add(h32(draft_of(raw)[1]))
+    return out
+
+
+def chapter(fname):
+    return draft_of((MS / fname).read_text(encoding="utf-8"))
+
+
 def done(fname, questions, memo, card, goal):
     title, draft = chapter(fname)
-    return dict(title=title, card=card, goal=goal, questions=questions, memo=memo, draft=draft, done=True)
+    reps = sorted(old_drafts(fname) - {h32(draft)})
+    return dict(title=title, card=card, goal=goal, questions=questions, memo=memo, draft=draft, done=True,
+                replaces=reps)
 
 
 toc = [
@@ -69,7 +98,7 @@ plan = (ROOT / "01_기획서.md").read_text(encoding="utf-8")
 research = plan.split("## ② 리서치: 쓸 수 있는 근거 / 피할 주장", 1)[1].split("## 진행 체크", 1)[0].strip()
 
 seed = dict(
-    v=1, rev=2, step=5, cur=5, mode="edit",
+    v=1, rev=3, step=5, cur=5, mode="edit",
     cards=dict(know="몰입하는 방법",
                fun="요새 브레인포그, 도파민 중독 등 집중력 저하가 많은데 이것을 뇌과학으로 재밌게 풀어내 보는 것",
                weak="우울증, 지인들의 뒤통수, 마음 약한 약점, 대인기피증, 불안장애 등",
