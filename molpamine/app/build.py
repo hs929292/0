@@ -98,7 +98,7 @@ plan = (ROOT / "01_기획서.md").read_text(encoding="utf-8")
 research = plan.split("## ② 리서치: 쓸 수 있는 근거 / 피할 주장", 1)[1].split("## 진행 체크", 1)[0].strip()
 
 seed = dict(
-    v=1, rev=3, step=5, cur=5, mode="edit",
+    v=1, rev=4, step=5, cur=5, mode="edit",
     cards=dict(know="몰입하는 방법",
                fun="요새 브레인포그, 도파민 중독 등 집중력 저하가 많은데 이것을 뇌과학으로 재밌게 풀어내 보는 것",
                weak="우울증, 지인들의 뒤통수, 마음 약한 약점, 대인기피증, 불안장애 등",
